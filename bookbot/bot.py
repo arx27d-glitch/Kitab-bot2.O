@@ -38,6 +38,7 @@ from pyrogram.types import (
     Message,
 )
 
+from .names import best_title
 from .i18n import LANGS, detect_lang, tr
 from . import i18n_extra  # noqa: F401  (adds the texts of the new features to i18n)
 from . import moviedb
@@ -2078,11 +2079,12 @@ async def index_message(m: Message, notify: bool = False) -> bool:
     caption = m.caption or ""
     title = getattr(media, "file_name", None) or caption or f"file_{m.id}"
     search = search_text(title, caption)
+    shown = best_title(title, caption)
     await store.upsert_file(m.id, title, search, media.file_size or 0, media.file_id, caption)
     log.info("Indexed: %s", title)
     if notify:
         await record_latest(m.id)
-        task = asyncio.create_task(notify_requesters(m.id, title, search))
+        task = asyncio.create_task(notify_requesters(m.id, shown, search))
         _tasks.add(task)
         task.add_done_callback(_tasks.discard)
     return True
